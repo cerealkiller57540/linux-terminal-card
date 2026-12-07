@@ -1,4 +1,4 @@
-/* ── linux-terminal-card-webgl v1.15.0 ──
+/* ── linux-terminal-card-webgl v1.15.2 ──
  * Variante WEBGL de linux-terminal-card : vrai verre CRT bombé rendu par shader.
  *
  * Desktop : le terminal (texte + barres + GLITCH le chat) est dessiné sur un canvas 2D
@@ -150,6 +150,31 @@ function _loadGoogleFont(family){
   link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family).replace(/%20/g, '+')}:wght@400;600;700;900&display=swap`;
   link.rel = 'stylesheet';
   document.head.appendChild(link);
+}
+
+// Valeurs CSS de config interpolées dans le <style> de _render() : un « ;} » y ouvrirait une règle.
+// Valeur refusée = clé retirée (défaut du thème), comme _necCssCfg de neon-entities.
+const _LTC_CSS_HDR = {
+  color: 'color', glow_color: 'color', gradient_from: 'color', gradient_to: 'color', icon_color: 'color',
+  title_size: 'font-size', icon_size: 'width', font_weight: 'font-weight',
+  letter_spacing: 'letter-spacing', title_shadow: 'text-shadow',
+};
+function _ltcCssOk(prop, v){
+  if (typeof v === 'number') return Number.isFinite(v);
+  if (typeof v !== 'string' || /[<>{};"'`\\]|\/\*|\*\//.test(v)) return false;
+  return !!globalThis.CSS?.supports?.(prop, v);
+}
+function _ltcCssCfg(cfg){
+  const out = { ...cfg };
+  if (out.color_bg != null && out.color_bg !== '' && !_ltcCssOk('color', out.color_bg)) delete out.color_bg;
+  if (out.header && typeof out.header === 'object'){
+    const h = { ...out.header };
+    for (const [k, prop] of Object.entries(_LTC_CSS_HDR)) if (h[k] != null && h[k] !== '' && !_ltcCssOk(prop, h[k])) delete h[k];
+    // nom de police posé entre apostrophes et envoyé à Google Fonts
+    if (h.font && !/^[\w \-]+$/.test(h.font)) delete h.font;
+    out.header = h;
+  }
+  return out;
 }
 
 /* ── helpers ──────────────────────────────────────────────────────────── */
@@ -585,7 +610,7 @@ class LinuxTerminalCardWebgl extends HTMLElement {
 
   // recharge les réglages visuels sans détruire le contexte WebGL, puis re-dessine
   _applyLiveConfig(){
-    const cfg = this._config;
+    const cfg = _ltcCssCfg(this._config);
     this._fx = this._readFx();
     this._tint = this._resolveTint();
     // met à jour le header (titre/couleur/typo/effets) si présent — mêmes réglages que _render()
@@ -806,7 +831,7 @@ class LinuxTerminalCardWebgl extends HTMLElement {
   _render(){
     if (!this._hass || !this._config) return;
     this._cleanup();
-    const c = this._config, hdr = c.header || {};
+    const c = _ltcCssCfg(this._config), hdr = c.header || {};
     const cardModBg = c.card_mod_bg !== false;
     const hdrColor = hdr.color || 'var(--primary-color)';
     // Liseret/bezel autour de l'écran : suit le thème (--rgb-primary-color) par défaut ;
@@ -2423,7 +2448,7 @@ if (!window.customCards.some(c => c.type === 'linux-terminal-card-webgl')){
   });
 }
 
-console.info('%c 🐧 linux-terminal-card-webgl v1.15.0 %c CRT SHADER ',
+console.info('%c 🐧 linux-terminal-card-webgl v1.15.2 %c CRT SHADER ',
   'background:#6200EA;color:#fff;padding:2px 4px;border-radius:3px 0 0 3px;font-weight:bold;',
   'background:#040811;color:#00e5ff;padding:2px 4px;border-radius:0 3px 3px 0;');
 
