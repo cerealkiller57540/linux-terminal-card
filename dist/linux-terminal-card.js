@@ -1,7 +1,7 @@
-/* ── linux-terminal-card-webgl v1.15.2 ──
+/* ── linux-terminal-card-webgl v1.16.0 ──
  * Variante WEBGL de linux-terminal-card : vrai verre CRT bombé rendu par shader.
  *
- * Desktop : le terminal (texte + barres + GLITCH le chat) est dessiné sur un canvas 2D
+ * Desktop : le terminal (texte + barres + le chat, Heva ou Hulk) est dessiné sur un canvas 2D
  *   offscreen, uploadé en texture, puis un shader post-process applique EN TEMPS RÉEL :
  *   barrel distortion (courbure du tube), aberration chromatique croissante vers les bords,
  *   scanlines + rolling bar, bloom additif (phosphore qui bave), flicker/jitter de signal.
@@ -20,7 +20,7 @@
  * v1.2 (2026-07-19) effet wow : grille RGB aperture (triades phosphore Trinitron, crt_mask),
  *   animation d'allumage CRT (ouverture verticale + flash + wobble dégauss, crt_boot, rejoue
  *   au montage — pas à chaque frappe éditeur), bursts de glitch (déchirure de bandes +
- *   spike d'aberration ~380ms, crt_glitch) synchronisés spawn GLITCH + entrée en critique.
+ *   spike d'aberration ~380ms, crt_glitch) synchronisés apparition du chat + entrée en critique.
  *
  * v1.3 (2026-07-19) : rémanence phosphore (crt_persist) — passe ping-pong FBO AVANT le
  *   post-process CRT : accum = max(texture fraîche, accum×decay), decay corrigé du dt réel
@@ -122,10 +122,58 @@ if (!document.getElementById('neon-font-orbitron')) {
   document.head.appendChild(s);
 }
 
-const CAT_PATH = 'M15.724 15.662h5.454v5.454h5.455v-5.454h5.457v-5.455h5.455v5.455h-.001v10.91h-.003l.004.001v5.455l-.006.002h5.46v5.455H26.636V32.03h5.455v-5.458h-5.455v5.456h-5.456v-5.455l.006-.001h-5.461v5.458h5.455v5.455H4.813V32.03h5.462l-.006-.002v-5.455l.005-.001h-.006v-10.91h.001v-5.455h5.455v5.455Z';
-const _catSvg = () => `<svg viewBox="0 0 51 46"><path fill="currentColor" d="${CAT_PATH}"/></svg>`;
-// Path2D du chat (viewBox 51×46) — pour le dessin canvas
-const _catPath2D = new Path2D(CAT_PATH);
+// Heva et Hulk : têtes pixel figées depuis le banc du header (grille 27, pattes, oreilles au repos).
+// Un des deux est tiré au hasard à chaque apparition.
+const LTC_MASCOTS = {"heva":{"vbW":135,"vbH":152.5,"clipY":135,"head":"M30 40h75v5h-75ZM10 45h115v5h-115ZM10 50h115v5h-115ZM10 55h115v5h-115ZM10 60h115v5h-115ZM10 65h115v5h-115ZM10 70h115v5h-115ZM15 75h105v5h-105ZM15 80h105v5h-105ZM10 85h115v5h-115ZM10 90h25v5h-25ZM50 90h35v5h-35ZM100 90h25v5h-25ZM5 95h35v5h-35ZM55 95h25v5h-25ZM95 95h35v5h-35ZM5 100h125v5h-125ZM0 105h135v5h-135ZM5 110h125v5h-125ZM0 115h130v5h-130ZM0 120h60v5h-60ZM75 120h60v5h-60ZM5 125h60v5h-60ZM70 125h60v5h-60ZM5 130h60v5h-60ZM70 130h60v5h-60Z","fix":"M0 125h25v5h-25ZM110 125h25v5h-25ZM-5 130h35v5h-35ZM105 130h35v5h-35ZM-5 135h35v5h-35ZM105 135h35v5h-35ZM0 140h25v5h-25ZM110 140h25v5h-25Z","notch":"M5 135h5v5h-5ZM20 135h5v5h-5ZM115 135h5v5h-5ZM130 135h5v5h-5ZM5 140h5v5h-5ZM20 140h5v5h-5ZM115 140h5v5h-5ZM130 140h5v5h-5Z","around":"M-5 120h35v5h-35ZM105 120h35v5h-35ZM-10 125h45v5h-45ZM100 125h45v5h-45ZM-10 130h45v5h-45ZM100 130h45v5h-45ZM-10 135h45v5h-45ZM100 135h45v5h-45ZM-10 140h45v5h-45ZM100 140h45v5h-45ZM-5 145h35v5h-35ZM105 145h35v5h-35Z","lids":"M35 90h15v5h-15ZM85 90h15v5h-15ZM40 95h15v5h-15ZM80 95h15v5h-15ZM60 120h5v5h-5ZM65 120h5v5h-5ZM65 125h5v5h-5ZM65 130h5v5h-5ZM70 120h5v5h-5Z","ears":{"L":{"fill":"M-5 10h5v5h-5ZM0 15h5v5h-5ZM0 20h10v5h-10ZM0 25h20v5h-20ZM5 30h25v5h-25ZM5 35h40v5h-40ZM5 40h50v5h-50ZM10 45h55v5h-55Z","hole":"M15 30h5v5h-5ZM15 35h15v5h-15ZM15 40h30v5h-30Z"},"R":{"fill":"M135 10h5v5h-5ZM130 15h5v5h-5ZM125 20h10v5h-10ZM115 25h20v5h-20ZM105 30h25v5h-25ZM90 35h40v5h-40ZM80 40h50v5h-50ZM70 45h55v5h-55Z","hole":"M115 30h5v5h-5ZM105 35h15v5h-15ZM90 40h30v5h-30Z"}}},"hulk":{"vbW":135,"vbH":152.5,"clipY":135,"head":"M35 45h65v5h-65ZM15 50h105v5h-105ZM15 55h105v5h-105ZM15 60h105v5h-105ZM15 65h105v5h-105ZM15 70h105v5h-105ZM15 75h105v5h-105ZM15 80h105v5h-105ZM10 85h115v5h-115ZM5 90h35v5h-35ZM55 90h25v5h-25ZM95 90h35v5h-35ZM5 95h35v5h-35ZM55 95h25v5h-25ZM95 95h35v5h-35ZM5 100h125v5h-125ZM0 105h135v5h-135ZM0 110h135v5h-135ZM0 115h135v5h-135ZM0 120h60v5h-60ZM75 120h60v5h-60ZM0 125h65v5h-65ZM70 125h65v5h-65ZM5 130h125v5h-125Z","fix":"M0 125h25v5h-25ZM110 125h25v5h-25ZM-5 130h35v5h-35ZM105 130h35v5h-35ZM-5 135h35v5h-35ZM105 135h35v5h-35ZM0 140h25v5h-25ZM110 140h25v5h-25Z","notch":"M5 135h5v5h-5ZM20 135h5v5h-5ZM115 135h5v5h-5ZM130 135h5v5h-5ZM5 140h5v5h-5ZM20 140h5v5h-5ZM115 140h5v5h-5ZM130 140h5v5h-5Z","around":"M-5 120h35v5h-35ZM105 120h35v5h-35ZM-10 125h45v5h-45ZM100 125h45v5h-45ZM-10 130h45v5h-45ZM100 130h45v5h-45ZM-10 135h45v5h-45ZM100 135h45v5h-45ZM-10 140h45v5h-45ZM100 140h45v5h-45ZM-5 145h35v5h-35ZM105 145h35v5h-35Z","lids":"M40 90h15v5h-15ZM80 90h15v5h-15ZM40 95h15v5h-15ZM80 95h15v5h-15ZM60 120h5v5h-5ZM65 120h5v5h-5ZM65 125h5v5h-5ZM70 120h5v5h-5Z","ears":{"L":{"fill":"M0 15h5v5h-5ZM5 20h5v5h-5ZM5 25h10v5h-10ZM5 30h20v5h-20ZM10 35h25v5h-25ZM10 40h40v5h-40ZM10 45h50v5h-50ZM15 50h55v5h-55Z","hole":"M20 35h5v5h-5ZM20 40h15v5h-15ZM20 45h30v5h-30Z"},"R":{"fill":"M130 15h5v5h-5ZM125 20h5v5h-5ZM120 25h10v5h-10ZM110 30h20v5h-20ZM100 35h25v5h-25ZM85 40h40v5h-40ZM75 45h50v5h-50ZM65 50h55v5h-55Z","hole":"M110 35h5v5h-5ZM100 40h15v5h-15ZM85 45h30v5h-30Z"}}}};
+// Valeurs réglées à l'œil au banc d'essai (ha-card-preview-bench, 11/12/2026) :
+// ne pas les rechoisir au jugé. smin/svar = échelle de base et écart aléatoire (× 54 px de large),
+// glow = halo des calques cyan et principal (px), split = facteur du décalage RGB, alpha = opacité max.
+const LTC_CAT = { smin:0.55, svar:0.55, glow:5, split:1, alpha:0.85 };
+const _ltcPick = () => Math.random() < .5 ? 'heva' : 'hulk';
+let _ltcPaths = null;
+// Calque canvas pré-rendu UNE fois par apparition et par couleur, halo compris. Les yeux, le creux des
+// oreilles, le liseré autour des pattes et les doigts sont de vrais trous (destination-out APRÈS le halo) :
+// à cette taille ils ne font qu'une ou deux cases, un halo posé par-dessus les reboucherait.
+function _ltcCatSprite(k, color, wpx, glow, dpr){
+  if (!_ltcPaths){ _ltcPaths = {};
+    for (const n in LTC_MASCOTS){ const m = LTC_MASCOTS[n];
+      _ltcPaths[n] = { head: new Path2D(m.head), lids: new Path2D(m.lids), fix: new Path2D(m.fix), notch: new Path2D(m.notch),
+        around: new Path2D(m.around), ears: ['L','R'].map(sd => ({ fill: new Path2D(m.ears[sd].fill), hole: new Path2D(m.ears[sd].hole) })) }; } }
+  const m = LTC_MASCOTS[k], p = _ltcPaths[k], s = wpx / m.vbW, pad = Math.ceil(glow * 3 * dpr) + 2;
+  const W = Math.ceil(wpx + 2*pad), H = Math.ceil(m.vbH * s + 2*pad);
+  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'); x.setTransform(s, 0, 0, s, pad, pad); return [c, x]; };
+  // 2 passes de halo, comme les 2 feDropShadow du header (la 2e 2.3× plus large)
+  const shaded = (x, path) => { x.fillStyle = color; x.shadowColor = color;
+    if (glow > 0){ x.shadowBlur = glow * dpr; x.fill(path); x.shadowBlur = glow * 2.3 * dpr; }
+    x.fill(path); x.shadowBlur = 0; };
+  const cut = (x, path) => { x.save(); x.globalCompositeOperation = 'destination-out'; x.fill(path); x.restore(); };
+  const paste = (x, c) => { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(c, 0, 0); x.restore(); };
+  const [cA, A] = mk();
+  shaded(A, p.head); cut(A, p.lids);
+  // chaque oreille a son propre trou : le découper sur A trouerait aussi la tête dessous
+  p.ears.forEach(e => { const [cE, E] = mk(); shaded(E, e.fill); cut(E, e.hole); paste(A, cE); });
+  // menton coupé au bord (derrière les pattes), puis liseré d'une case autour des pattes : elles se lisent devant
+  A.save(); A.globalCompositeOperation = 'destination-out'; A.fillRect(-m.vbW, m.clipY, 3*m.vbW, m.vbH); A.restore();
+  cut(A, p.around);
+  const [cB, B] = mk(); shaded(B, p.fix); cut(B, p.notch); paste(A, cB);
+  return { c: cA, pad };
+}
+// Même tête en SVG pour le fallback CSS : halo en filtre DANS le SVG puis masques, pour la même raison
+// (un drop-shadow CSS sur le calque reboucherait les trous). Ids uniques : plusieurs chats à la fois en crit.
+function _ltcCatSvg(k, glow, px){
+  const m = LTC_MASCOTS[k], u = 'ltc' + Math.random().toString(36).slice(2, 8), sc = m.vbW / px;
+  const X = -m.vbW, Y = -m.vbH, W3 = 3*m.vbW, H3 = 3*m.vbH;
+  const mk = (id, d) => `<mask id="${id}-${u}" maskUnits="userSpaceOnUse" x="${X}" y="${Y}" width="${W3}" height="${H3}"><rect x="${X}" y="${Y}" width="${W3}" height="${H3}" fill="#fff"/><path d="${d}" fill="#000"/></mask>`;
+  // canvas shadowBlur ≈ 2σ : σ = glow/2 px, ramené en unités du viewBox
+  const flt = glow > 0 ? `<filter id="f-${u}" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="0" stdDeviation="${glow/2*sc}" flood-color="currentColor"/><feDropShadow dx="0" dy="0" stdDeviation="${glow*2.3/2*sc}" flood-color="currentColor"/></filter>` : '';
+  const f = glow > 0 ? ` filter="url(#f-${u})"` : '';
+  const part = (mid, d) => `<g mask="url(#${mid}-${u})"><g${f}><path fill="currentColor" d="${d}"/></g></g>`;
+  return `<svg viewBox="0 0 ${m.vbW} ${m.vbH}" style="overflow:visible"><defs>${flt}<clipPath id="c-${u}"><rect x="${X}" y="${Y}" width="${W3}" height="${m.clipY - Y}"/></clipPath>` +
+    `${mk('m', m.lids)}${mk('a', m.around)}${mk('n', m.notch)}${mk('l', m.ears.L.hole)}${mk('r', m.ears.R.hole)}</defs>` +
+    `<g mask="url(#a-${u})"><g clip-path="url(#c-${u})">${part('m', m.head)}${part('l', m.ears.L.fill)}${part('r', m.ears.R.fill)}</g></g>` +
+    `${part('n', m.fix)}</svg>`;
+}
 
 // Polices proposées dans l'éditeur pour le titre du header (canon commun aux cards néon —
 // cf neon-entities-card.js / neon-climate-card-webgl.js). Fallback CSS toujours présent
@@ -319,7 +367,7 @@ const FRAG = `
     float rEdge = dot(fromC, fromC) * 4.0;              // ~0 centre, ~1 coins
     vec2 ab = fromC * (uAberr / uRes.x) * rEdge;
 
-    // burst glitch (spawn de GLITCH / passage en crit) : bandes horizontales déchirées
+    // burst glitch (apparition du chat / passage en crit) : bandes horizontales déchirées
     // + spike d'aberration — décroît en ~380 ms côté JS
     if (uGlitchAmt > 0.001){
       float band = floor(uv.y * 36.0);
@@ -1060,7 +1108,7 @@ class LinuxTerminalCardWebgl extends HTMLElement {
     this._tcanvas = document.createElement('canvas');
     this._tctx = this._tcanvas.getContext('2d');
 
-    // GLITCH le chat (état d'animation, dessiné dans la texture)
+    // le chat (état d'animation, dessiné dans la texture)
     this._cats = [];
     // DPR par défaut avant le 1er _resizeGl (évite NaN dans les uniforms)
     this._dpr = LTC_IS_LOW_POWER ? 1 : Math.min(window.devicePixelRatio || 1, 2);
@@ -1321,7 +1369,7 @@ class LinuxTerminalCardWebgl extends HTMLElement {
     this._lastGlFrame = nowT;
     const t = (nowT - (this._t0 || (this._t0 = nowT))) / 1000;
 
-    // GLITCH bouge -> re-rasteriser le contenu (texte statique + chats animés).
+    // le chat bouge -> re-rasteriser le contenu (texte statique + chats animés).
     // Purge des morts ICI : sinon un chat fini reste dans le tableau jusqu'au prochain
     // spawn (7-15 s) et maintient un re-raster + upload texture à 60 fps pour rien.
     // Fait AVANT la passe rémanence : la texture fraîche doit être prête avant le max().
@@ -1695,7 +1743,7 @@ class LinuxTerminalCardWebgl extends HTMLElement {
       y += lh;
     }
 
-    // ── GLITCH le chat (dans la texture -> subit le CRT) ──
+    // ── le chat (dans la texture -> subit le CRT) ──
     for (const cat of this._cats) this._drawCat(ctx, cat);
 
     // upload texture
@@ -1723,48 +1771,39 @@ class LinuxTerminalCardWebgl extends HTMLElement {
     ctx.closePath();
   }
 
-  /* ── GLITCH the cat : dessin canvas avec RGB-split (effet Silverhand) ── */
+  /* ── le chat : dessin canvas avec RGB-split (effet Silverhand) ── */
   _drawCat(ctx, cat){
     const t = (performance.now() - cat.born) / cat.dur;
     if (t >= 1){ cat.dead = true; return; }
     const dpr = this._dpr;
     const flick = [0,.9,.1,.85,.2,.9][Math.floor(t*6)%6] ?? .8;  // vie clignotante
-    const scale = cat.size * dpr / 51;                          // path viewBox width 51
     // amplitude du split (px) selon phase
-    const amp = (Math.sin(t*30) * 4 + (cat.crit ? 5 : 2)) * dpr;
+    const amp = (Math.sin(t*30) * 4 + (cat.crit ? 5 : 2)) * dpr * LTC_CAT.split;
     const cx = cat.x * dpr, cy = cat.y * dpr;
+    // 3 calques : rouge/ambre (sans halo), cyan, principal vert/rouge ; pré-rendus au 1er dessin
+    if (!cat.spr) cat.spr = (cat.crit ? ['#ffad33', '#00e5ff', '#ff3d50'] : ['#ff3d50', '#00e5ff', '#4af2a1'])
+      .map((col, i) => _ltcCatSprite(cat.k, col, cat.size * dpr, i ? LTC_CAT.glow : 0, dpr));
 
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    ctx.globalAlpha = flick * 0.85;
+    ctx.globalAlpha = flick * LTC_CAT.alpha;
     ctx.shadowBlur = 0;
-
-    const layer = (dx, dy, color, blur) => {
-      ctx.save();
-      ctx.translate(cx + dx, cy + dy);
-      ctx.scale(scale, scale);
-      ctx.fillStyle = color;
-      if (blur){ ctx.shadowColor = color; ctx.shadowBlur = blur*dpr; }
-      ctx.fill(_catPath2D);
-      ctx.restore();
-    };
-    // 3 calques décalés : rouge/ambre, cyan, principal vert/rouge
-    layer(-amp, amp*0.3, cat.crit ? '#ffad33' : '#ff3d50', 0);
-    layer(amp, -amp*0.3, '#00e5ff', 5);
-    layer(0, 0, cat.crit ? '#ff3d50' : '#4af2a1', 6);
+    [[-amp, amp*0.3], [amp, -amp*0.3], [0, 0]].forEach(([dx, dy], i) => {
+      const sp = cat.spr[i]; ctx.drawImage(sp.c, cx + dx - sp.pad, cy + dy - sp.pad); });
     ctx.restore();
   }
 
   _spawnCatGl(opts = {}){
     const r = this.shadowRoot.getElementById('screen').getBoundingClientRect();
     if (r.width < 40) return;
-    this._glitchT0 = performance.now();   // le signal "se déchire" quand GLITCH apparaît
-    const scale = (opts.scale || 0.7) + Math.random() * (opts.scaleVar ?? 1.0);
-    const w = 54 * scale;
+    this._glitchT0 = performance.now();   // le signal "se déchire" quand le chat apparaît
+    const k = _ltcPick(), m = LTC_MASCOTS[k];
+    const scale = (opts.scale || LTC_CAT.smin) + Math.random() * (opts.scaleVar ?? LTC_CAT.svar);
+    const w = 54 * scale, h = w * m.vbH / m.vbW;   // plus haut que large : y se borne avec h
     this._cats.push({
       x: 10 + Math.random() * Math.max(10, r.width - w - 20),
-      y: 10 + Math.random() * Math.max(10, r.height - w - 20),
-      size: w, born: performance.now(), dur: opts.dur || 2800, crit: !!opts.crit,
+      y: 10 + Math.random() * Math.max(10, r.height - h - 20),
+      size: w, k, born: performance.now(), dur: opts.dur || 2800, crit: !!opts.crit,
     });
     // purge morts
     this._cats = this._cats.filter(c => !c.dead);
@@ -1917,14 +1956,15 @@ class LinuxTerminalCardWebgl extends HTMLElement {
     if (!host || !screen) return;
     const r = screen.getBoundingClientRect();
     if (r.width < 40) return;
-    const scale = (opts.scale || 0.7) + Math.random() * (opts.scaleVar ?? 1.0);
-    const w = 54 * scale;
+    const k = _ltcPick(), m = LTC_MASCOTS[k];
+    const scale = (opts.scale || LTC_CAT.smin) + Math.random() * (opts.scaleVar ?? LTC_CAT.svar);
+    const w = 54 * scale, h = w * m.vbH / m.vbW;
     const x = 10 + Math.random() * Math.max(10, r.width - w - 20);
-    const y = 10 + Math.random() * Math.max(10, r.height - w - 20);
+    const y = 10 + Math.random() * Math.max(10, r.height - h - 20);
     const el = document.createElement('div');
     el.className = 'cat-wrap run' + (opts.crit ? ' crit-cat' : '');
-    el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;${opts.dur ? 'animation-duration:' + opts.dur + 'ms;' : ''}`;
-    el.innerHTML = `<div class="layer l-rd">${_catSvg()}</div><div class="layer l-cy">${_catSvg()}</div><div class="layer l-main">${_catSvg()}</div><div class="holo-scan"></div>`;
+    el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;${opts.dur ? 'animation-duration:' + opts.dur + 'ms;' : ''}`;
+    el.innerHTML = `<div class="layer l-rd">${_ltcCatSvg(k, 0, w)}</div><div class="layer l-cy">${_ltcCatSvg(k, LTC_CAT.glow, w)}</div><div class="layer l-main">${_ltcCatSvg(k, LTC_CAT.glow, w)}</div><div class="holo-scan"></div>`;
     host.appendChild(el);
     setTimeout(() => el.remove(), (opts.dur || 2800) + 250);
   }
@@ -2084,14 +2124,14 @@ const STYLES = `
     box-shadow:inset 0 0 70px 14px rgba(0,0,0,.7); }
   .flicker{ position:absolute; inset:0; z-index:7; pointer-events:none; background:rgba(var(--ltc-uv),.03); animation:ltc-fl 8s infinite steps(1); }
 
-  /* GLITCH (fallback CSS) */
+  /* le chat (fallback CSS) */
   .cat-host{ position:absolute; inset:0; z-index:5; pointer-events:none; }
   .cat-wrap{ position:absolute; width:54px; opacity:0; mix-blend-mode:screen; }
   .cat-wrap .layer{ position:absolute; inset:0; }
   .cat-wrap svg{ width:100%; height:auto; display:block; }
-  .cat-wrap .l-cy{ color:rgb(var(--ltc-cy)); filter:drop-shadow(0 0 5px rgba(var(--ltc-cy),.8)); }
+  .cat-wrap .l-cy{ color:rgb(var(--ltc-cy)); }
   .cat-wrap .l-rd{ color:rgb(var(--ltc-red)); }
-  .cat-wrap .l-main{ color:rgb(var(--ltc-grn)); filter:drop-shadow(0 0 6px rgba(var(--ltc-grn),.8)); }
+  .cat-wrap .l-main{ color:rgb(var(--ltc-grn)); }
   .cat-wrap .holo-scan{ position:absolute; inset:0; mix-blend-mode:overlay;
     background:repeating-linear-gradient(0deg, rgba(0,0,0,.5) 0, rgba(0,0,0,.5) 1px, transparent 1px, transparent 3px); }
   .cat-wrap.run{ animation:sh-life 2.8s steps(60) forwards; }
@@ -2099,7 +2139,7 @@ const STYLES = `
   .cat-wrap.run .l-cy{ animation:sh-cy 2.8s steps(30) forwards; }
   .cat-wrap.run .l-main{ animation:sh-main 2.8s steps(40) forwards; }
   .cat-wrap.run .holo-scan{ animation:sh-scan 2.8s linear; }
-  .cat-wrap.crit-cat .l-main{ color:rgb(var(--ltc-red)); filter:drop-shadow(0 0 7px rgba(var(--ltc-red),.9)); }
+  .cat-wrap.crit-cat .l-main{ color:rgb(var(--ltc-red)); }
   .cat-wrap.crit-cat .l-rd{ color:rgb(var(--ltc-amb)); }
   .cat-wrap.crit-cat.run .l-rd{ animation:sh-rd-hard 1s steps(20) forwards; }
   .cat-wrap.crit-cat.run .l-cy{ animation:sh-cy-hard 1s steps(20) forwards; }
@@ -2443,12 +2483,12 @@ if (!window.customCards.some(c => c.type === 'linux-terminal-card-webgl')){
   window.customCards.push({
     type: 'linux-terminal-card-webgl',
     name: 'Linux Terminal Card (WebGL)',
-    description: 'Sci-fi CRT terminal rendered by a WebGL shader: real tube curvature, aberration, bloom, scanlines, plus GLITCH the cat.',
+    description: 'Sci-fi CRT terminal rendered by a WebGL shader: real tube curvature, aberration, bloom, scanlines, plus Heva or Hulk, the pixel-art cats.',
     preview: true,
   });
 }
 
-console.info('%c 🐧 linux-terminal-card-webgl v1.15.2 %c CRT SHADER ',
+console.info('%c 🐧 linux-terminal-card-webgl v1.16.0 %c CRT SHADER ',
   'background:#6200EA;color:#fff;padding:2px 4px;border-radius:3px 0 0 3px;font-weight:bold;',
   'background:#040811;color:#00e5ff;padding:2px 4px;border-radius:0 3px 3px 0;');
 

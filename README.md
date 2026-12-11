@@ -2,7 +2,7 @@
 
 <img src="https://raw.githubusercontent.com/cerealkiller57540/linux-terminal-card/main/images/logo.png" alt="Linux Terminal Card" width="480">
 
-**A sci-fi CRT terminal for Home Assistant that shows the health of a Linux PC: CPU, GPU, load, RAM, disk, temperature, battery, network and pending updates, with a ghost cat called Glitch.**
+**A sci-fi CRT terminal for Home Assistant that shows the health of a Linux PC: CPU, GPU, load, RAM, disk, temperature, battery, network and pending updates, with two ghost cats, Heva and Hulk.**
 
 [![HACS Custom][hacs-badge]][hacs-url]
 [![Release][release-badge]][release-url]
@@ -11,7 +11,7 @@
 
 [![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=cerealkiller57540&repository=linux-terminal-card&category=plugin)
 
-<img src="https://raw.githubusercontent.com/cerealkiller57540/linux-terminal-card/main/images/main.png" alt="A CRT terminal with cyan text: OS and kernel, uptime, seven bars for CPU, GPU, load, RAM, disk, temperature and battery, network speed and a user@linux prompt. A pink-and-blue ghost cat flickers over the screen." width="560">
+<img src="https://raw.githubusercontent.com/cerealkiller57540/linux-terminal-card/main/images/main.png" alt="A CRT terminal with cyan text: OS and kernel, uptime, seven bars for CPU, GPU, load, RAM, disk, temperature and battery, network speed and a user@linux prompt. Hulk the cat flickers over the screen as a pink-and-blue hologram." width="560">
 
 </div>
 
@@ -21,12 +21,12 @@ Warnings are graded: an amber or red bar, then a red `CRITICAL` banner (`CRITIQU
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/cerealkiller57540/linux-terminal-card/main/images/alert.png" alt="The same terminal in alert: red banner, red CPU, temperature and battery bars, amber RAM bar, reboot required" width="400">
+<img src="https://raw.githubusercontent.com/cerealkiller57540/linux-terminal-card/main/images/alert.png" alt="The same terminal in alert: red banner, red CPU, temperature and battery bars, amber RAM bar, reboot required, Heva and Hulk invading the screen" width="400">
 <img src="https://raw.githubusercontent.com/cerealkiller57540/linux-terminal-card/main/images/offline.png" alt="The terminal when the PC is unreachable: green text smeared by noise, RGB split, SIGNAL LOST and NO CARRIER" width="400">
 
 *Left: a critical alert. Right: the PC is unreachable. Screenshots taken on a dashboard with the Neo Tokyo theme, with made-up sensor values.*
 
-<img src="https://raw.githubusercontent.com/cerealkiller57540/linux-terminal-card/main/images/glitch.gif" alt="Animated terminal: the ghost cat appears with an RGB split, the screen flickers and a glitch band sweeps across" width="520">
+<img src="https://raw.githubusercontent.com/cerealkiller57540/linux-terminal-card/main/images/glitch.gif" alt="Animated terminal: Heva the cat appears as a hologram with an RGB split, the screen flickers and a glitch band sweeps across" width="520">
 
 </div>
 
@@ -38,7 +38,7 @@ Warnings are graded: an amber or red bar, then a red `CRITICAL` banner (`CRITIQU
 - **Graded alerts**: each bar turns amber then red at its own thresholds; temperature or battery in critical state raises a banner and a red frame.
 - **Dead-link screen** when CPU and RAM are both unavailable, fully tunable.
 - **CRT controls** (WebGL): curvature, aberration, scanlines, bloom, flicker, RGB mask, power-on animation, random glitch bursts, phosphor persistence.
-- **Glitch the cat**: a hologram-style pixel-art cat that shows up now and then, and invades the screen when things go critical.
+- **Heva and Hulk**: hologram-style pixel-art cats (one of them, at random) that show up now and then, and invade the screen when things go critical.
 - **Re-label any slot** (`cpu_label`, `proc_label`, …) and set its own thresholds, to show something other than the default metric.
 - **Tap a line or a bar** to open that entity's more-info dialog.
 - **Header** with icon, font, gradient, glow and flicker, in the same style as the other neon cards.
@@ -202,7 +202,7 @@ Point `log_entity` at a sensor whose attribute holds recent log lines: each new 
 ## 🙏 Credits
 
 - The CRT look of the CSS card follows the [old-timey terminal](https://css-tricks.com/old-timey-terminal-styling/) technique from CSS-Tricks.
-- The hologram glitch of the cat is inspired by the Johnny Silverhand apparitions in *Cyberpunk 2077*. The pixel-art cat is the author's own mascot.
+- The hologram glitch of the cat is inspired by the Johnny Silverhand apparitions in *Cyberpunk 2077*. The pixel-art cats are Heva and Hulk, the author's own cats.
 
 ## 🌃 More neon cards
 
