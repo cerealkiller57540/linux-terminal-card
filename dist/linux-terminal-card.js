@@ -1,4 +1,4 @@
-/* ── linux-terminal-card-webgl v1.16.1 ──
+/* ── linux-terminal-card-webgl v1.16.3 ──
  * Variante WEBGL de linux-terminal-card : vrai verre CRT bombé rendu par shader.
  *
  * Desktop : le terminal (texte + barres + le chat, Heva ou Hulk) est dessiné sur un canvas 2D
@@ -497,6 +497,11 @@ const PERSIST_FRAG = `
 /* ── i18n FR/EN : la clé est la chaîne française (le français s'affiche tel quel) ── */
 let _lang = 'en';
 const _EN = {
+ "Effets avancés du titre": "Advanced title effects",
+ "Entités secondaires": "Secondary entities",
+ "Seuils et alertes": "Thresholds and alerts",
+ "Apparence": "Appearance",
+ "Effets": "Effects",
  "2e batterie % (optionnel)": "2nd battery % (optional)",
  "Aberration px": "Aberration px",
  "Alerte CRIT": "CRIT alert",
@@ -2230,7 +2235,7 @@ class LinuxTerminalCardWebglEditor extends HTMLElement {
       if (document.activeElement === inp) return;
       const parts = inp.dataset.key.split('.');
       const v = parts.length === 2 ? (c[parts[0]] || {})[parts[1]] : c[inp.dataset.key];
-      if (inp.type === 'checkbox'){ inp.checked = (v === true || v === 'true'); return; }
+      if (inp.type === 'checkbox'){ inp.checked = v == null ? !!inp.dataset.defOn : (v === true || v === 'true'); return; }
       if (inp.type === 'color'){ const hx = this._hexColor(v) || (inp.dataset.ph ? this._resolveColor(inp.dataset.ph) : null); if (hx) inp.value = hx; return; }
       inp.value = (v != null) ? v : '';
     });
@@ -2293,7 +2298,7 @@ class LinuxTerminalCardWebglEditor extends HTMLElement {
     const v = this._val(key);
     const checked = v === '' ? !!def : (v === true || v === 'true');
     return `<div class="field toggle-field"><label class="toggle-row">
-      <input type="checkbox" data-key="${_esc(key)}" data-bool="1" ${checked ? 'checked' : ''}/>
+      <input type="checkbox" data-key="${_esc(key)}" data-bool="1"${def ? ' data-def-on="1"' : ''} ${checked ? 'checked' : ''}/>
       <span>${_esc(_t(label))}</span></label></div>`;
   }
   _select(label, key, options, ph){
@@ -2313,6 +2318,7 @@ class LinuxTerminalCardWebglEditor extends HTMLElement {
         .grid{display:flex;flex-direction:column;gap:10px;padding:12px 0}
         .group{border:1px solid var(--divider-color,#333);border-radius:10px;padding:12px}
         .group-title{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--secondary-text-color);margin-bottom:10px}
+        ha-expansion-panel ha-expansion-panel{margin-bottom:8px}
         ha-expansion-panel{display:block;--expansion-panel-content-padding:8px 12px 12px}
         .field{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
         label{font-size:12px;color:var(--secondary-text-color)}
@@ -2332,16 +2338,64 @@ class LinuxTerminalCardWebglEditor extends HTMLElement {
         .hint{font-size:10px;color:var(--secondary-text-color);margin-top:-2px;margin-bottom:8px}
       </style>
       <div class="grid">
-        <div class="group"><div class="group-title">${_t(`Général`)}</div>
+        <div>
           ${this._text('Hôte (prompt)', 'host', 'user@linux')}
+          ${this._entity('CPU %', 'cpu_entity')}
+          ${this._entity('RAM %', 'ram_entity')}
         </div>
-        <ha-expansion-panel outlined header="${_t(`Boutons power/reboot (header)`)}">
-          <div class="hint">${_t(`Vide = pastille de statut seule (comportement actuel). Les deux entités sont optionnelles et indépendantes.`)}</div>
-          ${this._entity('Entité power (switch)', 'power_entity', 'switch.my_pc')}
-          ${this._entity('Bouton reboot', 'reboot_button_entity', 'button.my_pc_restart')}
-          <div class="row2">${this._text('Taille icône px', 'pwrbtn_icon_size', '18')}${this._text('Espacement px', 'pwrbtn_gap', '6')}</div>
-          <div class="row2">${this._text('Zone de clic px', 'pwrbtn_hit_size', '36')}${this._text('Glow on/off px', 'pwrbtn_glow_on', '13')}</div>
-          ${this._text('Glow reboot px', 'pwrbtn_glow_reboot', '13')}
+        <ha-expansion-panel outlined header="${_t(`En-tête`)}">
+          ${this._text('Titre', 'header.title', 'Linux PC')}
+          ${this._icon('Icône', 'header.icon', 'mdi:laptop')}
+          ${this._color('Couleur', 'header.color', '#b482ff')}
+          ${this._text('Taille titre', 'header.title_size', '18px')}
+          ${this._select('Police', 'header.font', NEON_FONTS, '— thème HA —')}
+          ${this._toggle('Majuscules', 'header.uppercase', true)}
+          <ha-expansion-panel outlined header="${_t(`Effets avancés du titre`)}">
+            ${this._text('Ombre titre (text-shadow)', 'header.title_shadow', '0 0 8px ...')}
+            <div class="hint">${_t(`Si renseignée, l'ombre remplace le glow ci-dessous.`)}</div>
+            <div class="row2">${this._text('Épaisseur', 'header.font_weight', '600')}${this._text('Espacement', 'header.letter_spacing', '0.02em')}</div>
+            ${this._toggle('Italique', 'header.italic', false)}
+            ${this._toggle('Titre en dégradé', 'header.gradient', false)}
+            <div class="row2">${this._color('Dégradé — départ', 'header.gradient_from', 'var(--primary-color)')}${this._color('Dégradé — arrivée', 'header.gradient_to', 'var(--accent-color)')}</div>
+            ${this._toggle('Glow du titre', 'header.glow', false)}
+            <div class="row2">${this._text('Taille du glow', 'header.glow_size', '12')}${this._color('Couleur du glow', 'header.glow_color', 'var(--primary-color)')}</div>
+            ${this._toggle('Scintillement du titre', 'header.flicker', false)}
+            <div class="row2">${this._color("Couleur de l'icône", 'header.icon_color', 'défaut : couleur du titre')}${this._text("Taille de l'icône", 'header.icon_size', 'défaut : taille du titre')}</div>
+            <div class="hint">${_t(`Mêmes réglages que sur les autres cards néon (entities/climate).`)}</div>
+          </ha-expansion-panel>
+        </ha-expansion-panel>
+        <ha-expansion-panel outlined header="${_t(`Entités secondaires`)}">
+          <ha-expansion-panel outlined header="${_t(`Charge`)}">
+            ${this._entity('GPU %', 'gpu_entity')}
+            ${this._entity('Load average', 'load_entity')}
+            ${this._text('Nb cœurs (pour load %)', 'load_cores', '8')}
+            ${this._entity('Disque %', 'disk_entity')}
+          </ha-expansion-panel>
+          <ha-expansion-panel outlined header="${_t(`Température / Batteries / Réseau`)}">
+            ${this._entity('Température CPU', 'temp_entity')}
+            ${this._entity('Batterie %', 'battery_entity')}
+            ${this._entity('2e batterie % (optionnel)', 'battery_entity_2')}
+            ${this._entity('Réseau ↓ (RX)', 'net_rx_entity')}
+            ${this._entity('Réseau ↑ (TX)', 'net_tx_entity')}
+          </ha-expansion-panel>
+          <ha-expansion-panel outlined header="${_t(`Système / OS (reporter MQTT)`)}">
+            ${this._entity('OS', 'os_entity')}
+            ${this._entity('Kernel', 'kernel_entity')}
+            ${this._entity('Uptime', 'uptime_entity')}
+            ${this._entity('MAJ en attente', 'updates_entity')}
+            ${this._entity('Release upgrade', 'release_entity')}
+            ${this._entity('Reboot requis (binary)', 'reboot_entity', 'binary_sensor.…')}
+            ${this._entity('Process total', 'proc_entity')}
+            ${this._text('Libellé du chiffre "process"', 'proc_label', 'proc')}
+          </ha-expansion-panel>
+          <ha-expansion-panel outlined header="${_t(`Boutons power/reboot (header)`)}">
+            <div class="hint">${_t(`Vide = pastille de statut seule (comportement actuel). Les deux entités sont optionnelles et indépendantes.`)}</div>
+            ${this._entity('Entité power (switch)', 'power_entity', 'switch.my_pc')}
+            ${this._entity('Bouton reboot', 'reboot_button_entity', 'button.my_pc_restart')}
+            <div class="row2">${this._text('Taille icône px', 'pwrbtn_icon_size', '18')}${this._text('Espacement px', 'pwrbtn_gap', '6')}</div>
+            <div class="row2">${this._text('Zone de clic px', 'pwrbtn_hit_size', '36')}${this._text('Glow on/off px', 'pwrbtn_glow_on', '13')}</div>
+            ${this._text('Glow reboot px', 'pwrbtn_glow_reboot', '13')}
+          </ha-expansion-panel>
         </ha-expansion-panel>
         <ha-expansion-panel outlined header="${_t(`Journal au prompt`)}">
           <div class="hint">${_t(`Tape au prompt les lignes d'un attribut (liste ou texte multi-lignes). Vide = curseur seul.`)} ${_t(`Mode journal : l'écran n'affiche que le journal, façon tail -f.`)}</div>
@@ -2350,82 +2404,6 @@ class LinuxTerminalCardWebglEditor extends HTMLElement {
           ${this._text('Attribut', 'log_attribute', 'lines')}
           <div class="row2">${this._text('Frappe (ms/caractère)', 'log_type_ms', '55')}${this._text('Maintien (s)', 'log_hold', '4')}</div>
           ${this._text('Lignes affichées (mode journal)', 'journal_lines', '10')}
-        </ha-expansion-panel>
-        <ha-expansion-panel outlined header="${_t(`Effet CRT (WebGL — desktop)`)}">
-          <div class="hint">${_t(`Vitre CRT rendue par shader. Sur iPad/mobile : repli CSS automatique.`)}</div>
-          <div class="row2">${this._text('Courbure (0–0.35)', 'crt_curve', '0')}${this._text('Aberration px', 'crt_aberration', '1.8')}</div>
-          <div class="row2">${this._text('Scanlines (0–1)', 'crt_scanlines', '0.45')}${this._text('Bloom (0–1)', 'crt_bloom', '0.5')}</div>
-          <div class="row2">${this._text('Flicker (0–0.2)', 'crt_flicker', '0.04')}${this._text('Grille RGB (0–1)', 'crt_mask', '0.35')}</div>
-          <div class="row2">${this._text('Glitch burst (0–1)', 'crt_glitch', '0.7')}${this._text('Allumage CRT (1/0)', 'crt_boot', '1')}</div>
-          <div class="row2">${this._text('Rémanence phosphore (0–1)', 'crt_persist', '0.6')}</div>
-        </ha-expansion-panel>
-        <ha-expansion-panel outlined header="${_t(`Écran « machine injoignable »`)}">
-          <div class="hint">${_t(`Quand CPU et RAM sont tous les deux indisponibles : SIGNAL LOST / NO CARRIER, mauvaise réception.`)}</div>
-          <div class="row2">${this._text('Ondulation (0–5)', 'offline_warp', '1.0')}${this._text('Grain (0–20)', 'offline_noise', '6.0')}</div>
-          <div class="row2">${this._text('Rafale (0–3)', 'offline_burst', '1.5')}${this._text('Période rafale (s)', 'offline_period', '8')}</div>
-          <div class="row2">${this._text('RGB split (px)', 'offline_split', '8.5')}${this._text('Luminosité (0–1)', 'offline_dim', '0.46')}</div>
-        </ha-expansion-panel>
-        <ha-expansion-panel outlined header="${_t(`Couleurs écran`)}">
-          <div class="hint">${_t(`Fond vide = dalle neutre sombre (va avec tous les thèmes). Couleurs vides = défauts cyan/vert.`)}</div>
-          ${this._color('Fond de dalle', 'screen_bg', '#0e0e13')}
-          <div class="hint" style="margin-top:2px">${_t(`Ex fond : #001208 vert phosphore · #120a00 ambre · #001018 cyan sombre`)}</div>
-          <div class="row2">${this._color('Principal (labels/barres)', 'col_primary', '#00e5ff')}${this._color('Prompt', 'col_prompt', '#4af2a1')}</div>
-          <div class="row2">${this._color('Texte secondaire (dim)', 'col_dim', '#00e5ff')}${this._color('Texte défaut', 'col_txt', '#d9ccff')}</div>
-          <div class="row2">${this._color('Alerte WARN', 'col_warn', '#ffad33')}${this._color('Alerte CRIT', 'col_crit', '#ff3d50')}</div>
-          <div class="row2">${this._color('Débit ↓', 'col_down', '#00e5ff')}${this._color('Débit ↑', 'col_up', '#c08cff')}</div>
-          <div class="hint">${_t(`Liseret vide = suit le thème (--rgb-primary-color) comme avant.`)}</div>
-          ${this._color('Liseret écran', 'col_frame', '#00e5ff')}
-        </ha-expansion-panel>
-        <div class="group"><div class="group-title">${_t(`En-tête`)}</div>
-          ${this._text('Titre', 'header.title', 'Linux PC')}
-          ${this._icon('Icône', 'header.icon', 'mdi:laptop')}
-          ${this._color('Couleur', 'header.color', '#b482ff')}
-          ${this._text('Taille titre', 'header.title_size', '18px')}
-          ${this._select('Police', 'header.font', NEON_FONTS, '— thème HA —')}
-          ${this._toggle('Majuscules', 'header.uppercase', true)}
-        </div>
-        <ha-expansion-panel outlined header="${_t(`En-tête — effets avancés`)}">
-          ${this._text('Ombre titre (text-shadow)', 'header.title_shadow', '0 0 8px ...')}
-          <div class="hint">${_t(`Si renseignée, l'ombre remplace le glow ci-dessous.`)}</div>
-          <div class="row2">${this._text('Épaisseur', 'header.font_weight', '600')}${this._text('Espacement', 'header.letter_spacing', '0.02em')}</div>
-          ${this._toggle('Italique', 'header.italic', false)}
-          ${this._toggle('Titre en dégradé', 'header.gradient', false)}
-          <div class="row2">${this._color('Dégradé — départ', 'header.gradient_from', 'var(--primary-color)')}${this._color('Dégradé — arrivée', 'header.gradient_to', 'var(--accent-color)')}</div>
-          ${this._toggle('Glow du titre', 'header.glow', false)}
-          <div class="row2">${this._text('Taille du glow', 'header.glow_size', '12')}${this._color('Couleur du glow', 'header.glow_color', 'var(--primary-color)')}</div>
-          ${this._toggle('Scintillement du titre', 'header.flicker', false)}
-          <div class="row2">${this._color("Couleur de l'icône", 'header.icon_color', 'défaut : couleur du titre')}${this._text("Taille de l'icône", 'header.icon_size', 'défaut : taille du titre')}</div>
-          <div class="hint">${_t(`Mêmes réglages que sur les autres cards néon (entities/climate).`)}</div>
-        </ha-expansion-panel>
-        <ha-expansion-panel outlined header="${_t(`Système / OS (reporter MQTT)`)}">
-          ${this._entity('OS', 'os_entity')}
-          ${this._entity('Kernel', 'kernel_entity')}
-          ${this._entity('Uptime', 'uptime_entity')}
-          ${this._entity('MAJ en attente', 'updates_entity')}
-          ${this._entity('Release upgrade', 'release_entity')}
-          ${this._entity('Reboot requis (binary)', 'reboot_entity', 'binary_sensor.…')}
-          ${this._entity('Process total', 'proc_entity')}
-          ${this._text('Libellé du chiffre "process"', 'proc_label', 'proc')}
-        </ha-expansion-panel>
-        <ha-expansion-panel outlined header="${_t(`Charge`)}">
-          ${this._entity('CPU %', 'cpu_entity')}
-          ${this._entity('GPU %', 'gpu_entity')}
-          ${this._entity('Load average', 'load_entity')}
-          ${this._text('Nb cœurs (pour load %)', 'load_cores', '8')}
-          ${this._entity('RAM %', 'ram_entity')}
-          ${this._entity('Disque %', 'disk_entity')}
-        </ha-expansion-panel>
-        <ha-expansion-panel outlined header="${_t(`Température / Batteries / Réseau`)}">
-          ${this._entity('Température CPU', 'temp_entity')}
-          ${this._entity('Batterie %', 'battery_entity')}
-          ${this._entity('2e batterie % (optionnel)', 'battery_entity_2')}
-          ${this._entity('Réseau ↓ (RX)', 'net_rx_entity')}
-          ${this._entity('Réseau ↑ (TX)', 'net_tx_entity')}
-        </ha-expansion-panel>
-        <ha-expansion-panel outlined header="${_t(`Seuils d'alerte`)}">
-          <div class="row2">${this._text('Temp WARN °C', 'temp_warn', '65')}${this._text('Temp CRIT °C', 'temp_crit', '85')}</div>
-          <div class="row2">${this._text('Batt WARN %', 'batt_warn', '25')}${this._text('Batt CRIT %', 'batt_crit', '10')}</div>
-          <div class="row2">${this._text('Batt2 WARN %', 'batt2_warn', '25')}${this._text('Batt2 CRIT %', 'batt2_crit', '10')}</div>
         </ha-expansion-panel>
         <ha-expansion-panel outlined header="${_t(`Détournement des barres (label + seuils par slot)`)}">
           <div class="hint">${_t(`Renomme une barre et/ou change ses seuils sans toucher l'entité — utile pour brancher
@@ -2437,6 +2415,38 @@ class LinuxTerminalCardWebglEditor extends HTMLElement {
           <div class="row2">${this._text('Libellé LOAD', 'load_label', 'LOAD')}${this._text('Libellé RAM', 'ram_label', 'RAM')}</div>
           <div class="row2">${this._text('Libellé DSK', 'disk_label', 'DSK')}${this._text('Libellé TEMP', 'temp_label', 'TEMP')}</div>
           <div class="row2">${this._text('Libellé BATT', 'batt_label', 'BATT')}${this._text('Libellé BATT2', 'batt2_label', 'BATT2')}</div>
+        </ha-expansion-panel>
+        <ha-expansion-panel outlined header="${_t(`Seuils et alertes`)}">
+          <div class="row2">${this._text('Temp WARN °C', 'temp_warn', '65')}${this._text('Temp CRIT °C', 'temp_crit', '85')}</div>
+          <div class="row2">${this._text('Batt WARN %', 'batt_warn', '25')}${this._text('Batt CRIT %', 'batt_crit', '10')}</div>
+          <div class="row2">${this._text('Batt2 WARN %', 'batt2_warn', '25')}${this._text('Batt2 CRIT %', 'batt2_crit', '10')}</div>
+        </ha-expansion-panel>
+        <ha-expansion-panel outlined header="${_t(`Apparence`)}">
+          <div class="hint">${_t(`Fond vide = dalle neutre sombre (va avec tous les thèmes). Couleurs vides = défauts cyan/vert.`)}</div>
+          ${this._color('Fond de dalle', 'screen_bg', '#0e0e13')}
+          <div class="hint" style="margin-top:2px">${_t(`Ex fond : #001208 vert phosphore · #120a00 ambre · #001018 cyan sombre`)}</div>
+          <div class="row2">${this._color('Principal (labels/barres)', 'col_primary', '#00e5ff')}${this._color('Prompt', 'col_prompt', '#4af2a1')}</div>
+          <div class="row2">${this._color('Texte secondaire (dim)', 'col_dim', '#00e5ff')}${this._color('Texte défaut', 'col_txt', '#d9ccff')}</div>
+          <div class="row2">${this._color('Alerte WARN', 'col_warn', '#ffad33')}${this._color('Alerte CRIT', 'col_crit', '#ff3d50')}</div>
+          <div class="row2">${this._color('Débit ↓', 'col_down', '#00e5ff')}${this._color('Débit ↑', 'col_up', '#c08cff')}</div>
+          <div class="hint">${_t(`Liseret vide = suit le thème (--rgb-primary-color) comme avant.`)}</div>
+          ${this._color('Liseret écran', 'col_frame', '#00e5ff')}
+        </ha-expansion-panel>
+        <ha-expansion-panel outlined header="${_t(`Effets`)}">
+          <ha-expansion-panel outlined header="${_t(`Effet CRT (WebGL — desktop)`)}">
+            <div class="hint">${_t(`Vitre CRT rendue par shader. Sur iPad/mobile : repli CSS automatique.`)}</div>
+            <div class="row2">${this._text('Courbure (0–0.35)', 'crt_curve', '0')}${this._text('Aberration px', 'crt_aberration', '1.8')}</div>
+            <div class="row2">${this._text('Scanlines (0–1)', 'crt_scanlines', '0.45')}${this._text('Bloom (0–1)', 'crt_bloom', '0.5')}</div>
+            <div class="row2">${this._text('Flicker (0–0.2)', 'crt_flicker', '0.04')}${this._text('Grille RGB (0–1)', 'crt_mask', '0.35')}</div>
+            <div class="row2">${this._text('Glitch burst (0–1)', 'crt_glitch', '0.7')}${this._text('Allumage CRT (1/0)', 'crt_boot', '1')}</div>
+            <div class="row2">${this._text('Rémanence phosphore (0–1)', 'crt_persist', '0.6')}</div>
+          </ha-expansion-panel>
+          <ha-expansion-panel outlined header="${_t(`Écran « machine injoignable »`)}">
+            <div class="hint">${_t(`Quand CPU et RAM sont tous les deux indisponibles : SIGNAL LOST / NO CARRIER, mauvaise réception.`)}</div>
+            <div class="row2">${this._text('Ondulation (0–5)', 'offline_warp', '1.0')}${this._text('Grain (0–20)', 'offline_noise', '6.0')}</div>
+            <div class="row2">${this._text('Rafale (0–3)', 'offline_burst', '1.5')}${this._text('Période rafale (s)', 'offline_period', '8')}</div>
+            <div class="row2">${this._text('RGB split (px)', 'offline_split', '8.5')}${this._text('Luminosité (0–1)', 'offline_dim', '0.46')}</div>
+          </ha-expansion-panel>
         </ha-expansion-panel>
       </div>`;
     this.querySelectorAll('input[data-key]:not([data-bool])').forEach(inp =>
@@ -2450,7 +2460,11 @@ class LinuxTerminalCardWebglEditor extends HTMLElement {
         });
       }));
     this.querySelectorAll('input[data-key][data-bool]').forEach(inp =>
-      inp.addEventListener('change', () => this._set(inp.dataset.key, inp.checked ? true : '')));
+      inp.addEventListener('change', () => {
+        // la clé n'est écrite que hors défaut : un défaut vrai exige un false explicite
+        const on = !!inp.dataset.defOn;
+        this._set(inp.dataset.key, inp.checked === on ? '' : inp.checked);
+      }));
     this.querySelectorAll('select[data-key]').forEach(sel =>
       sel.addEventListener('change', () => this._set(sel.dataset.key, sel.value.trim())));
     this._refreshLists();
@@ -2511,7 +2525,7 @@ if (!window.customCards.some(c => c.type === 'linux-terminal-card-webgl')){
   });
 }
 
-console.info('%c 🐧 linux-terminal-card-webgl v1.16.1 %c CRT SHADER ',
+console.info('%c 🐧 linux-terminal-card-webgl v1.16.3 %c CRT SHADER ',
   'background:#6200EA;color:#fff;padding:2px 4px;border-radius:3px 0 0 3px;font-weight:bold;',
   'background:#040811;color:#00e5ff;padding:2px 4px;border-radius:0 3px 3px 0;');
 
