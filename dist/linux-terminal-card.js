@@ -1,4 +1,4 @@
-/* ── linux-terminal-card-webgl v1.16.0 ──
+/* ── linux-terminal-card-webgl v1.16.1 ──
  * Variante WEBGL de linux-terminal-card : vrai verre CRT bombé rendu par shader.
  *
  * Desktop : le terminal (texte + barres + le chat, Heva ou Hulk) est dessiné sur un canvas 2D
@@ -191,8 +191,9 @@ const NEON_FONTS = [
 // encodeURIComponent seul aurait laissé la moitié des polices (« Share Tech Mono », « Bebas
 // Neue », « Space Grotesk », « DM Sans », « Playfair Display ») silencieusement introuvables.
 const _loadedFonts = new Set();
+const _LTC_EMBEDDED_FONTS = new Set(['Orbitron', 'JetBrains Mono']);
 function _loadGoogleFont(family){
-  if (!family || _loadedFonts.has(family)) return;
+  if (!family || _loadedFonts.has(family) || _LTC_EMBEDDED_FONTS.has(family)) return;
   _loadedFonts.add(family);
   const link = document.createElement('link');
   link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family).replace(/%20/g, '+')}:wght@400;600;700;900&display=swap`;
@@ -207,9 +208,18 @@ const _LTC_CSS_HDR = {
   title_size: 'font-size', icon_size: 'width', font_weight: 'font-weight',
   letter_spacing: 'letter-spacing', title_shadow: 'text-shadow',
 };
+// CSS.supports accepte toute valeur contenant var() : url()/image() et parenthèses se contrôlent à part.
+function _ltcBalanced(v){
+  let depth = 0;
+  for (const ch of v){
+    if (ch === '(') depth++;
+    else if (ch === ')' && --depth < 0) return false;
+  }
+  return depth === 0;
+}
 function _ltcCssOk(prop, v){
   if (typeof v === 'number') return Number.isFinite(v);
-  if (typeof v !== 'string' || /[<>{};"'`\\]|\/\*|\*\//.test(v)) return false;
+  if (typeof v !== 'string' || /[<>{}[\];"'`\\]|\/\*|\*\/|url\(|src\(|image/i.test(v) || !_ltcBalanced(v)) return false;
   return !!globalThis.CSS?.supports?.(prop, v);
 }
 function _ltcCssCfg(cfg){
@@ -639,9 +649,12 @@ class LinuxTerminalCardWebgl extends HTMLElement {
     // présence/absence des boutons power/reboot = structurel (cf _render) : un changement
     // ici doit forcer le rendu complet même si le contexte WebGL est vivant, sinon
     // _applyLiveConfig() ne les fait jamais apparaître/disparaître.
-    const hadPwrBtns = !!(this._config && (this._config.power_entity || this._config.reboot_button_entity));
-    const willHavePwrBtns = !!(c.power_entity || c.reboot_button_entity);
-    const pwrBtnsChanged = hadPwrBtns !== willHavePwrBtns;
+    // Compté bouton par bouton : ajouter le second quand le premier existe déjà est aussi structurel.
+    const pwrBtnsChanged = !!this._config?.power_entity !== !!c.power_entity
+      || !!this._config?.reboot_button_entity !== !!c.reboot_button_entity;
+    // bouton armé sur l'ancienne cible : le second appui ne doit pas agir sur la nouvelle
+    if (this._config && (this._config.power_entity !== c.power_entity || this._config.reboot_button_entity !== c.reboot_button_entity))
+      this.shadowRoot?.querySelectorAll('.hdr-btn.armed').forEach(b => { b.classList.remove('armed'); clearTimeout(b._armTimer); });
     this._config = { host: 'user@linux', ...c };
 
     // Édition en direct (éditeur) : si le WebGL tourne ET que son contexte est VIVANT,
@@ -998,7 +1011,7 @@ class LinuxTerminalCardWebgl extends HTMLElement {
       </ha-card>`;
 
     this._rendered = true;
-    this._armPwrButtons(c);
+    this._armPwrButtons();
 
     if (this._webgl){
       this._initGl().catch(e => this._fallbackToCss(e));
@@ -1144,7 +1157,8 @@ class LinuxTerminalCardWebgl extends HTMLElement {
     if (!st) return [];
     const v = st.attributes?.[c.log_attribute || 'lines'];
     const arr = Array.isArray(v) ? v : (typeof v === 'string' ? v.split('\n') : []);
-    return arr.map(x => String(x ?? '').trim()).filter(Boolean);
+    // borné : la mise à la largeur mesure le texte caractère par caractère, à chaque image
+    return arr.map(x => String(x ?? '').trim().slice(0, 500)).filter(Boolean);
   }
 
   // ligne en cours de frappe au prompt : { txt, n (caractères visibles), typing }.
@@ -1472,7 +1486,12 @@ class LinuxTerminalCardWebgl extends HTMLElement {
 
   /* ── boutons power/reboot du header : double-tap obligatoire avant d'agir (un tap
    * accidentel couperait ou redémarrerait la machine). ── */
-  _armPwrButtons(c){
+  _armPwrButtons(){
+    // La cible se lit au clic : setConfig peut changer d'entité sans recréer les boutons.
+    const target = (key, domain) => {
+      const id = this._config[key];
+      return typeof id === 'string' && new RegExp(`^${domain}\\.[a-z0-9_]+$`).test(id) ? id : null;
+    };
     const arm = (btn, fire) => {
       if (btn.classList.contains('armed')){
         btn.classList.remove('armed');
@@ -1489,8 +1508,9 @@ class LinuxTerminalCardWebgl extends HTMLElement {
     if (pwrBtn) pwrBtn.addEventListener('click', e => {
       e.stopPropagation();
       arm(pwrBtn, () => {
-        const on = pwrBtn.classList.contains('pwr-on');
-        this._hass?.callService('switch', on ? 'turn_off' : 'turn_on', { entity_id: c.power_entity });
+        const id = target('power_entity', 'switch');
+        const on = this._ent(id)?.v === 'on';
+        if (id) this._hass?.callService('switch', on ? 'turn_off' : 'turn_on', { entity_id: id });
       });
     });
     const rebootBtn = this.shadowRoot.getElementById('reboot-btn');
@@ -1498,7 +1518,8 @@ class LinuxTerminalCardWebgl extends HTMLElement {
       e.stopPropagation();
       if (rebootBtn.disabled) return;
       arm(rebootBtn, () => {
-        this._hass?.callService('button', 'press', { entity_id: c.reboot_button_entity });
+        const id = target('reboot_button_entity', 'button');
+        if (id) this._hass?.callService('button', 'press', { entity_id: id });
       });
     });
   }
@@ -1871,11 +1892,12 @@ class LinuxTerminalCardWebgl extends HTMLElement {
     const al = this._alertLevel(s);
     const logLast = _on(c.journal) ? '' : (this._logLines().slice(-1)[0] || '');
     const key = JSON.stringify(s) + al.lvl + logLast + (_on(c.journal) ? this._logLines().join('|') : '');
+    // hors clé : l'état du switch et du bouton de redémarrage n'en fait pas partie
+    this._syncPwr(s, al);
     if (key === this._renderKey) return;
     this._renderKey = key;
     this._critical = al.lvl === 'crit';
 
-    this._syncPwr(s, al);
     const screen = sr.getElementById('screen');
     if (screen) screen.classList.toggle('crit', al.lvl === 'crit');
 
@@ -1912,7 +1934,7 @@ class LinuxTerminalCardWebgl extends HTMLElement {
       <div class="ln dim"><span class="k">up</span> offline</div>
       <div class="ln alert warn">SIGNAL LOST</div>
       ${_stamp(s.lastSeen) ? `<div class="ln dim"><span class="k">last contact</span> ${_stamp(s.lastSeen)}</div>` : ''}
-      ${_since(s.lastSeen) ? `<div class="ln dim"><span class="k">elapsed</span> ${_since(s.lastSeen)}</div>` : ''}
+      ${_since(s.lastSeen) ? `<div class="ln dim"><span class="k">elapsed</span> ${_esc(_since(s.lastSeen))}</div>` : ''}
       <div class="ln">${prompt} <span class="nocarrier">NO CARRIER</span></div>` : `
       <div class="ln dim"><span class="k">OS</span> ${_esc(s.os || 'Linux')}${s.kshort ? ' · ' + _esc(s.kshort) : ''}</div>
       <div class="ln dim"><span class="k">up</span> ${_esc(s.up || '—')}${s.proc ? ' · ' + _esc(s.proc) + ' ' + _esc(c.proc_label || 'proc') : ''}${updTxt ? ' · ' + updTxt : ''}${rebootTxt}</div>
@@ -2242,7 +2264,8 @@ class LinuxTerminalCardWebglEditor extends HTMLElement {
   _resolveColor(css){
     try {
       const probe = document.createElement('span');
-      probe.style.cssText = `color:${css};position:absolute;left:-9999px;top:-9999px`;
+      probe.style.cssText = 'position:absolute;left:-9999px;top:-9999px';
+      probe.style.color = css;
       this.appendChild(probe);
       const rgb = getComputedStyle(probe).color; probe.remove();
       const m = rgb.match(/(\d+),\s*(\d+),\s*(\d+)/);
@@ -2488,7 +2511,7 @@ if (!window.customCards.some(c => c.type === 'linux-terminal-card-webgl')){
   });
 }
 
-console.info('%c 🐧 linux-terminal-card-webgl v1.16.0 %c CRT SHADER ',
+console.info('%c 🐧 linux-terminal-card-webgl v1.16.1 %c CRT SHADER ',
   'background:#6200EA;color:#fff;padding:2px 4px;border-radius:3px 0 0 3px;font-weight:bold;',
   'background:#040811;color:#00e5ff;padding:2px 4px;border-radius:0 3px 3px 0;');
 

@@ -63,7 +63,7 @@ If you used the former CSS card (`custom:linux-terminal-card`), change its type 
 
 ## 🚀 Usage
 
-The card only reads entities, so any sensors work. The [Glances](https://www.home-assistant.io/integrations/glances/) integration provides CPU, memory, disk, temperature, battery and network sensors out of the box. The OS, kernel, uptime and update lines need sensors from a small reporter of your own (MQTT, a shell command sensor…); leave them out and the lines simply disappear.
+Every line only reads an entity, so any sensors work. The optional power buttons are the one exception: they call a service on the `switch` or `button` you give them, after a second click to confirm. The [Glances](https://www.home-assistant.io/integrations/glances/) integration provides CPU, memory, disk, temperature, battery and network sensors out of the box. The OS, kernel, uptime and update lines need sensors from a small reporter of your own (MQTT, a shell command sensor…); leave them out and the lines simply disappear.
 
 ```yaml
 type: custom:linux-terminal-card-webgl
