@@ -219,7 +219,7 @@ function _ltcBalanced(v){
 }
 function _ltcCssOk(prop, v){
   if (typeof v === 'number') return Number.isFinite(v);
-  if (typeof v !== 'string' || /[<>{}[\];"'`\\]|\/\*|\*\/|url\(|src\(|image/i.test(v) || !_ltcBalanced(v)) return false;
+  if (typeof v !== 'string' || /[<>{}[\];"'`\\]|\/\*|\*\/|url\(|src\(|image(?:-set)?\(/i.test(v) || !_ltcBalanced(v)) return false;
   return !!globalThis.CSS?.supports?.(prop, v);
 }
 function _ltcCssCfg(cfg){
