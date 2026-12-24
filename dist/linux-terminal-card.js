@@ -1,4 +1,4 @@
-/* ── linux-terminal-card-webgl v1.16.3 ──
+/* ── linux-terminal-card-webgl v1.16.4 ──
  * Variante WEBGL de linux-terminal-card : vrai verre CRT bombé rendu par shader.
  *
  * Desktop : le terminal (texte + barres + le chat, Heva ou Hulk) est dessiné sur un canvas 2D
@@ -203,8 +203,15 @@ function _loadGoogleFont(family){
 
 // Valeurs CSS de config interpolées dans le <style> de _render() : un « ;} » y ouvrirait une règle.
 // Valeur refusée = clé retirée (défaut du thème), comme _necCssCfg de neon-entities.
+// Champ vide = glow du titre ; une valeur propre à l'icône l'emporte, même titre sans glow ; 0 = aucun.
+const iconGlow = (h, on, size, color, k = 'icon_glow_') => {
+  const own = parseFloat(h[k + 'size']), s = own >= 0 ? own : size, own_c = h[k + 'color'], c = own_c || color;
+  if (own === 0) return 'none';
+  if (!(on || own > 0 || own_c)) return '';
+  return [[.2, '#fff'], [.4, c], [.8, c], [1, c]].map(([f, v]) => `drop-shadow(0 0 ${f === 1 ? s : Math.round(s * f)}px ${v})`).join(' ');
+};
 const _LTC_CSS_HDR = {
-  color: 'color', glow_color: 'color', gradient_from: 'color', gradient_to: 'color', icon_color: 'color',
+  color: 'color', glow_color: 'color', icon_glow_color: 'color', gradient_from: 'color', gradient_to: 'color', icon_color: 'color',
   title_size: 'font-size', icon_size: 'width', font_weight: 'font-weight',
   letter_spacing: 'letter-spacing', title_shadow: 'text-shadow',
 };
@@ -519,6 +526,9 @@ const _EN = {
  "Couleur": "Colour",
  "Couleur de l'icône": "Icon colour",
  "Couleur du glow": "Glow colour",
+ "Taille du glow de l'icône": "Icon glow size",
+ "Couleur du glow de l'icône": "Icon glow colour",
+ "défaut : comme le titre": "default: same as the title",
  "Couleurs écran": "Screen colours",
  "Courbure (0–0.35)": "Curvature (0–0.35)",
  "Disque %": "Disk %",
@@ -703,7 +713,7 @@ class LinuxTerminalCardWebgl extends HTMLElement {
       if (ht) ht.classList.toggle('grad', !!hdr.gradient);
       setOrClear('--ltc-hdr-icon-color', hdr.icon_color || '');
       setOrClear('--ltc-hdr-icon-size', hdr.icon_size || '');
-      setOrClear('--ltc-hdr-icon-glow', hdr.glow ? `drop-shadow(0 0 ${Math.round(glowSize*0.2)}px #fff) drop-shadow(0 0 ${Math.round(glowSize*0.4)}px ${glowColor}) drop-shadow(0 0 ${Math.round(glowSize*0.8)}px ${glowColor}) drop-shadow(0 0 ${glowSize}px ${glowColor})` : '');
+      setOrClear('--ltc-hdr-icon-glow', iconGlow(hdr, hdr.glow, glowSize, glowColor));
       setOrClear('--ltc-hdr-flicker', hdr.flicker ? 'ltc-hdr-flicker 3s ease-in-out infinite' : '');
       // l'icône elle-même (présence/absence, mdi) exige de recréer le nœud — rare en usage live,
       // pris en charge par le rendu complet (_render) déclenché aux changements structurels.
@@ -934,9 +944,7 @@ class LinuxTerminalCardWebgl extends HTMLElement {
     const hdrIconSize  = hdr.icon_size || '';
     // 4 couches, identique à _neonGlow() du titre ET au canon neon-markdown-card.js (facteurs
     // pleins .2/.4/.8/1). .hdr-icon n'a que --ltc-hdr-icon-glow : pas de drop-shadow fixe en plus.
-    const hdrIconGlow = hdr.glow
-      ? `drop-shadow(0 0 ${Math.round(hdrGlowSize*0.2)}px #fff) drop-shadow(0 0 ${Math.round(hdrGlowSize*0.4)}px ${hdrGlowColor}) drop-shadow(0 0 ${Math.round(hdrGlowSize*0.8)}px ${hdrGlowColor}) drop-shadow(0 0 ${hdrGlowSize}px ${hdrGlowColor})`
-      : '';
+    const hdrIconGlow = iconGlow(hdr, hdr.glow, hdrGlowSize, hdrGlowColor);
     const hdrFlickAnim = hdr.flicker ? 'ltc-hdr-flicker 3s ease-in-out infinite' : '';
 
     // boutons power/reboot du header : masqués si non configurés (défaut = comportement
@@ -2277,9 +2285,9 @@ class LinuxTerminalCardWebglEditor extends HTMLElement {
       return m ? '#' + [m[1], m[2], m[3]].map(n => (+n).toString(16).padStart(2, '0')).join('') : null;
     } catch { return null; }
   }
-  _color(label, key, ph){
+  _color(label, key, ph, def = ph){
     const v = this._val(key);
-    const swatchHex = this._hexColor(v) || (ph ? this._resolveColor(ph) : null) || '#b482ff';
+    const swatchHex = this._hexColor(v) || (def ? this._resolveColor(def) : null) || '#b482ff';
     return `<div class="field"><label>${_esc(_t(label))}</label>
       <div class="color-row">
         <input type="color" data-key="${_esc(key)}" value="${_esc(swatchHex)}" data-ph="${_esc(_t(ph || ''))}" class="color-swatch"/>
@@ -2322,6 +2330,7 @@ class LinuxTerminalCardWebglEditor extends HTMLElement {
         ha-expansion-panel{display:block;--expansion-panel-content-padding:8px 12px 12px}
         .field{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
         label{font-size:12px;color:var(--secondary-text-color)}
+        input[type=number]::-webkit-inner-spin-button{ opacity:1; }
         input,select{padding:8px 10px;border:1px solid var(--primary-color,#777);border-radius:7px;background:var(--card-background-color);color:var(--primary-text-color);font-size:13px;width:100%}
         input:focus,select:focus{outline:none;box-shadow:0 0 0 1px var(--primary-color)}
         .toggle-row{display:flex;align-items:center;gap:8px;cursor:pointer}
@@ -2361,6 +2370,7 @@ class LinuxTerminalCardWebglEditor extends HTMLElement {
             <div class="row2">${this._text('Taille du glow', 'header.glow_size', '12')}${this._color('Couleur du glow', 'header.glow_color', 'var(--primary-color)')}</div>
             ${this._toggle('Scintillement du titre', 'header.flicker', false)}
             <div class="row2">${this._color("Couleur de l'icône", 'header.icon_color', 'défaut : couleur du titre')}${this._text("Taille de l'icône", 'header.icon_size', 'défaut : taille du titre')}</div>
+            <div class="row2">${this._text("Taille du glow de l'icône", 'header.icon_glow_size', '')}${this._color("Couleur du glow de l'icône", 'header.icon_glow_color', 'défaut : comme le titre', this._val('header.glow_color') || this._val('header.color') || 'var(--primary-color)')}</div>
             <div class="hint">${_t(`Mêmes réglages que sur les autres cards néon (entities/climate).`)}</div>
           </ha-expansion-panel>
         </ha-expansion-panel>
@@ -2513,6 +2523,100 @@ class LinuxTerminalCardWebglEditor extends HTMLElement {
 if (!customElements.get('linux-terminal-card-webgl'))
   customElements.define('linux-terminal-card-webgl', LinuxTerminalCardWebgl);
 if (!customElements.get('linux-terminal-card-webgl-editor'))
+  // Champs numériques à flèches : clé → { base, pas, min, max, px }.
+  // base = valeur réelle quand le champ est vide (nombre, ou fonction de n(clé) pour un défaut qui dépend d'un autre champ).
+  // px = CSS posé tel quel par la card : un nombre nu reçoit l'unité.
+  // Une valeur en em, rem ou clamp() garde un champ texte : un type=number l'afficherait vide.
+  ((Editor, table) => {
+    const P = Editor.prototype, NB = /^\s*(-?(?:\d+\.?\d*|\.\d+))\s*(?:px)?\s*$/;
+    const nb = v => { const m = NB.exec(v ?? ''); return m ? +m[1] : null; };
+    const cle = el => (el.dataset.section ? el.dataset.section + '.' : '') + (el.dataset.key || el.dataset.k || '');
+    const def = k => table[k] || table[k.replace(/\.\d+\./, '.*.')];
+    const champs = ed => [...(ed.shadowRoot || ed).querySelectorAll('input')].filter(el => /^(text|number)$/.test(el.type) && def(cle(el)));
+    const libre = el => el.getRootNode().activeElement !== el;
+    const base = (ed, k) => {
+      const b = def(k)?.base;
+      return typeof b === 'function' ? b(q => nb(champs(ed).find(el => cle(el) === q)?.value) ?? base(ed, q), ed) : b;
+    };
+    const montre = ed => champs(ed).filter(libre).forEach(el => {
+      const k = cle(el), d = def(k), v = String(el.value).trim(), n = nb(v);
+      el.type = v && n === null ? 'text' : 'number';
+      if (d.pas != null) el.step = d.pas;
+      if (d.min != null) el.min = d.min;
+      if (d.max != null) el.max = d.max;
+      el.value = n ?? v;
+      if (d.base != null) el.placeholder = base(ed, k);
+    });
+    // champ vide : les flèches partent du défaut affiché, pas de zéro
+    const amorce = (ed, el) => {
+      if (el?.type !== 'number' || el.value !== '' || el.validity.badInput) return;
+      const b = base(ed, cle(el)) ?? nb(el.placeholder);
+      if (b != null) { el.value = b; el._amorce = true; }
+    };
+    const branche = ed => {
+      if (ed._fleches) return;
+      ed._fleches = true;
+      const r = ed.shadowRoot || ed;
+      r.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.offsetX > e.target.offsetWidth - 28) amorce(ed, e.target); }, true);
+      r.addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') amorce(ed, e.target); }, true);
+      r.addEventListener('input', e => { e.target._amorce = false; }, true);
+      const annule = e => { if (e.target._amorce) { e.target.value = ''; e.target._amorce = false; } };
+      r.addEventListener('pointerup', annule, true);
+      r.addEventListener('focusout', e => { annule(e); setTimeout(() => montre(ed)); });
+    };
+    for (const m of ['_render', '_renderEditor', '_build', '_syncValues', '_sync', '_buildEditor', '_syncEditor']) {
+      const f = P[m];
+      if (f) P[m] = function (...a) {
+        champs(this).filter(libre).forEach(el => { el.type = 'text'; });
+        const r = f.apply(this, a);
+        branche(this); montre(this);
+        return r;
+      };
+    }
+    if (Object.values(table).some(d => d.px)) {
+      const f = P._set;
+      P._set = function (k, v, ...a) { return f.call(this, k, def(k)?.px && v !== '' && nb(v) !== null ? nb(v) + 'px' : v, ...a); };
+    }
+  })(LinuxTerminalCardWebglEditor, {
+    'header.title_size': { base: 18, pas: 1, min: 6, px: 1 },
+    'header.font_weight': { base: 600, pas: 100, min: 100, max: 900 },
+    'header.letter_spacing': { base: 0.4, pas: 0.1, min: -20, px: 1 },
+    'header.glow_size': { base: 12, pas: 1, min: 1 },
+    'header.icon_glow_size': { base: n => n('header.glow_size'), pas: 1, min: 0 },
+    'header.icon_size': { base: n => n('header.title_size'), pas: 1, min: 6, px: 1 },
+    pwrbtn_icon_size: { base: 18, pas: 1, min: 6 },
+    pwrbtn_gap: { base: 6, pas: 1, min: 0 },
+    pwrbtn_hit_size: { base: 36, pas: 1, min: 10 },
+    pwrbtn_glow_on: { base: 13, pas: 1, min: 0 },
+    pwrbtn_glow_reboot: { base: 13, pas: 1, min: 0 },
+    load_cores: { base: 8, pas: 1, min: 1 },
+    log_type_ms: { base: 55, pas: 5, min: 0 },
+    log_hold: { base: (n, ed) => /^(true|1)$/.test(ed._config?.journal) ? 1.5 : 4, pas: 0.5, min: 0 },
+    journal_lines: { base: 10, pas: 1, min: 3, max: 30 },
+    gpu_warn: { base: 70, pas: 1, min: 0 },
+    gpu_hot: { base: 90, pas: 1, min: 0 },
+    temp_warn: { base: 65, pas: 1, min: 0 },
+    temp_crit: { base: 85, pas: 1, min: 0 },
+    batt_warn: { base: 25, pas: 1, min: 0 },
+    batt_crit: { base: 10, pas: 1, min: 0 },
+    batt2_warn: { base: 25, pas: 1, min: 0 },
+    batt2_crit: { base: 10, pas: 1, min: 0 },
+    crt_curve: { base: 0, pas: 0.01, min: 0, max: 0.35 },
+    crt_aberration: { base: 1.8, pas: 0.1, min: 0 },
+    crt_scanlines: { base: 0.45, pas: 0.05, min: 0, max: 1 },
+    crt_bloom: { base: 0.5, pas: 0.05, min: 0, max: 1 },
+    crt_flicker: { base: 0.04, pas: 0.01, min: 0, max: 0.2 },
+    crt_mask: { base: 0.35, pas: 0.05, min: 0, max: 1 },
+    crt_glitch: { base: 0.7, pas: 0.05, min: 0, max: 1 },
+    crt_boot: { base: 1, pas: 1, min: 0, max: 1 },
+    crt_persist: { base: 0.6, pas: 0.05, min: 0, max: 1 },
+    offline_warp: { base: 1, pas: 0.1, min: 0, max: 5 },
+    offline_noise: { base: 6, pas: 0.5, min: 0, max: 20 },
+    offline_burst: { base: 1.5, pas: 0.1, min: 0, max: 3 },
+    offline_period: { base: 8, pas: 0.5, min: 0.5 },
+    offline_split: { base: 8.5, pas: 0.5, min: 0 },
+    offline_dim: { base: 0.46, pas: 0.02, min: 0, max: 1 },
+  });
   customElements.define('linux-terminal-card-webgl-editor', LinuxTerminalCardWebglEditor);
 
 window.customCards = window.customCards || [];
@@ -2525,7 +2629,7 @@ if (!window.customCards.some(c => c.type === 'linux-terminal-card-webgl')){
   });
 }
 
-console.info('%c 🐧 linux-terminal-card-webgl v1.16.3 %c CRT SHADER ',
+console.info('%c 🐧 linux-terminal-card-webgl v1.16.4 %c CRT SHADER ',
   'background:#6200EA;color:#fff;padding:2px 4px;border-radius:3px 0 0 3px;font-weight:bold;',
   'background:#040811;color:#00e5ff;padding:2px 4px;border-radius:0 3px 3px 0;');
 

@@ -147,7 +147,7 @@ Every entity option is optional: a missing sensor hides its line.
 | Option | Default | Description |
 |---|---|---|
 | `host` | `user@linux` | Text of the prompt |
-| `header` | — | `title`, `icon`, `icon_color`, `icon_size`, `font`, `font_weight`, `color`, `glow`, `glow_color`, `glow_size`, `gradient` (`gradient_from` / `gradient_to`), `flicker` |
+| `header` | — | `title`, `icon`, `icon_color`, `icon_size`, `font`, `font_weight`, `color`, `glow`, `glow_color`, `glow_size`, `icon_glow_size`, `icon_glow_color`, `gradient` (`gradient_from` / `gradient_to`), `flicker` |
 | `title` | — | Shortcut for `header.title` |
 | `col_txt` / `col_dim` / `col_prompt` / `col_primary` | cyan and green defaults | Text colours (*WebGL*) |
 | `col_up` / `col_down` / `col_warn` / `col_crit` | — | Network and alert colours (*WebGL*) |
