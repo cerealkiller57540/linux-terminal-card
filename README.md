@@ -11,7 +11,7 @@
 
 [![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=cerealkiller57540&repository=linux-terminal-card&category=plugin)
 
-<img src="https://raw.githubusercontent.com/cerealkiller57540/linux-terminal-card/main/images/main.png" alt="A CRT terminal with cyan text: OS and kernel, uptime, seven bars for CPU, GPU, load, RAM, disk, temperature and battery, network speed and a user@linux prompt. Hulk the cat flickers over the screen as a pink-and-blue hologram." width="560">
+<img src="https://raw.githubusercontent.com/cerealkiller57540/linux-terminal-card/main/images/main.webp" alt="An animated CRT terminal: OS and kernel, uptime, seven bars for CPU, GPU, load, RAM, disk, temperature and battery, network speed and a user@linux prompt with a blinking cursor" width="560">
 
 </div>
 
@@ -21,10 +21,10 @@ Warnings are graded: an amber or red bar, then a red `CRITICAL` banner (`CRITIQU
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/cerealkiller57540/linux-terminal-card/main/images/alert.png" alt="The same terminal in alert: red banner, red CPU, temperature and battery bars, amber RAM bar, reboot required, Heva and Hulk invading the screen" width="400">
+<img src="https://raw.githubusercontent.com/cerealkiller57540/linux-terminal-card/main/images/alert.png" alt="The same terminal in alert: red banner, red CPU, temperature and battery bars, amber RAM bar, reboot required" width="400">
 <img src="https://raw.githubusercontent.com/cerealkiller57540/linux-terminal-card/main/images/offline.png" alt="The terminal when the PC is unreachable: green text smeared by noise, RGB split, SIGNAL LOST and NO CARRIER" width="400">
 
-*Left: a critical alert. Right: the PC is unreachable. Screenshots taken on a dashboard with the Neo Tokyo theme, with made-up sensor values.*
+*Left: a critical alert. Right: the PC is unreachable. Each picture uses a different theme, with made-up sensor values.*
 
 <img src="https://raw.githubusercontent.com/cerealkiller57540/linux-terminal-card/main/images/glitch.gif" alt="Animated terminal: Heva the cat appears as a hologram with an RGB split, the screen flickers and a glitch band sweeps across" width="520">
 
@@ -197,7 +197,7 @@ Point `log_entity` at a sensor whose attribute holds recent log lines: each new 
 
 **Does it load anything from the internet?** No. JetBrains Mono and Orbitron are embedded in the card. The only exception is opt-in: if you set `header.font` to another font name, that one font is requested from Google Fonts. No data leaves your Home Assistant.
 
-**Which theme is in the screenshots?** Neo Tokyo, the author's own dark theme (not published). The card works with any theme: the glow follows `--rgb-primary-color` when the theme sets it, otherwise it is cyan.
+**Which theme is in the screenshots?** Several dark themes, a different one for each picture. The card works with any theme: the glow follows `--rgb-primary-color` when the theme sets it, otherwise it is cyan.
 
 ## 🙏 Credits
 
